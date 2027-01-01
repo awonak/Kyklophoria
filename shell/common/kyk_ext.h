@@ -41,7 +41,9 @@ namespace kyk {
  *          called Crop, and every world now says what its four axes do.
  *          Telemetry carries the live world index and what each knob on the
  *          live page is worth, so the page stops guessing at both. */
+#ifndef KYK_FW_VERSION
 #define KYK_FW_VERSION "0.4.0"
+#endif
 
 constexpr uint8_t kCmdTelemetry  = 0x60;
 constexpr uint8_t kCmdSpaceInfo  = 0x61;

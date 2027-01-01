@@ -51,12 +51,12 @@ C_DEFS += -DALCHEMY_LOCK_INLINE_RAM_LIMIT=0
 endif
 # Telemetry with spectrum + frame is ~460 bytes: 1024-byte bodies, one request per frame.
 C_DEFS += -DALCHEMY_HOSTLINK_MAX_BODY=1024
-# Stamp the build so the module can say which one it is. Without this every
-# flash reported the same string and there was no way to tell from the panel
-# or the web page whether the binary in front of you was the new one.
-GIT_HASH := $(shell git rev-parse --short HEAD 2>/dev/null || echo unknown)
-GIT_DIRTY := $(shell git diff --quiet 2>/dev/null || echo -dirty)
-C_DEFS += -DKYK_GIT_HASH=\"$(GIT_HASH)$(GIT_DIRTY)\"
+# ── Version stamp (HostLink HELLO + descriptor) ─────────────────────────────
+# version.txt is maintained by release-please; the short git hash marks
+# exactly which commit a binary came from (+ "-dirty" for local changes).
+FW_VERSION  := $(shell cat ../../version.txt 2>/dev/null || echo 0.9.0)
+FW_GIT_HASH := $(shell git describe --always --dirty --abbrev=7 --exclude '*' 2>/dev/null || echo dev)
+C_DEFS += -DFW_VERSION='"$(FW_VERSION)"' -DKYK_FW_VERSION='"$(FW_VERSION)"' -DFW_GIT_HASH='"$(FW_GIT_HASH)"' -DKYK_GIT_HASH='"$(FW_GIT_HASH)"'
 # Core determinism: no FMA contraction (docs/spec.md §2).
 C_DEFS += -ffp-contract=off
 ifeq ($(MODE),wavetable)
@@ -82,6 +82,10 @@ both:
 .PHONY: libdaisy
 libdaisy:
 	$(MAKE) -C $(LIBDAISY_DIR)
+
+# Helper for CI / scripts to query evaluated Makefile variables (e.g. `make -s print-TARGET`).
+print-%:
+	@printf '%s\n' '$($*)'
 
 USBPID ?= df11
 .PHONY: program-live
